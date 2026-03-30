@@ -1,8 +1,8 @@
-# Telegram-like Messenger — PostgreSQL Database Schema Design
+# Highload Messenger — PostgreSQL Database Schema Design
 
 ## Context
 
-Yangi messenger loyihasi uchun Telegram-ga o'xshash DB architectura kerak. Private chat, group, supergroup, channel qo'llab-quvvatlanadi. Faqat SQL schema — application code yo'q.
+Highload messenger loyihasi uchun DB architectura. Private chat, group, supergroup, channel qo'llab-quvvatlanadi. Faqat SQL schema — application code yo'q.
 
 ## Talablar
 

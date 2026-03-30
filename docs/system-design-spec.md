@@ -231,7 +231,7 @@ Kafka → Consumer → Ring Buffer → Batch Writer → PgBouncer → PostgreSQL
 
 ## 3. Database Schema
 
-To'liq schema: [telegram-db-schema-design.md](../telegram-db-schema-design.md)
+To'liq schema: [db-schema-design.md](../db-schema-design.md)
 
 **Xulosa:** 18 ta table, 11 ta ENUM, 64 ta hash partition (messages), UUID ID format, JSONB ishlatilmaydi.
 

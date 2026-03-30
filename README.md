@@ -77,5 +77,5 @@ Monolith (hozir)              Microservices (kerak bo'lganda)
 
 ## Docs
 
-- [DB Schema Design](telegram-db-schema-design.md)
-- [System Design Spec](docs/2026-03-30-highload-messenger-design.md)
+- [DB Schema Design](db-schema-design.md)
+- [System Design Spec](docs/system-design-spec.md)
