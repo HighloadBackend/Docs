@@ -79,3 +79,4 @@ Monolith (hozir)              Microservices (kerak bo'lganda)
 
 - [DB Schema Design](db-schema-design.md)
 - [System Design Spec](docs/system-design-spec.md)
+- [Architecture Plan (o'quv hujjati)](docs/architecture-plan.md)
