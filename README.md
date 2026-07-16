@@ -2,11 +2,11 @@
 
 ## Overview
 
-Telegram-ga o'xshash highload chat platform. 1M+ foydalanuvchi va 50K RPS benchmark target.
+A Telegram-like high-load chat platform. Benchmark target: 1M+ users and 50K RPS.
 
 ## Tech Stack
 
-| Texnologiya | Vazifasi |
+| Technology | Purpose |
 |-------------|----------|
 | Go (Golang) | Backend services |
 | PostgreSQL 16 | Primary database (64 hash partitions) |
@@ -20,12 +20,12 @@ Telegram-ga o'xshash highload chat platform. 1M+ foydalanuvchi va 50K RPS benchm
 
 ## Applications
 
-| # | App | Vazifasi | Tech |
+| # | App | Purpose | Tech |
 |---|-----|----------|------|
 | 1 | **Chat API** | Go monolith — auth, chat, group, channel, MQTT, Kafka, DB write | Go |
-| 2 | **Load Tester** | HTTP + MQTT load test, conflict tests, fail analysis, gofakeit | Go |
-| 3 | **System Monitor** | PG + Kafka + MQTT metrikalari yig'ish | Go |
-| 4 | **Dashboard UI** | Benchmark natijalar + DB metrics — real-time dashboards | React |
+| 2 | **Load Tester** | HTTP + MQTT load test, conflict tests, failure analysis, gofakeit | Go |
+| 3 | **System Monitor** | Collect PG + Kafka + MQTT metrics | Go |
+| 4 | **Dashboard UI** | Benchmark results + DB metrics — real-time dashboards | React |
 | 5 | **Web Client** | Minimal chat UI | React |
 
 ## Architecture
@@ -63,10 +63,10 @@ Telegram-ga o'xshash highload chat platform. 1M+ foydalanuvchi va 50K RPS benchm
 
 ## Scaling Strategy
 
-Monolith → Microservices o'tish DDD tufayli oson:
+Thanks to DDD, the monolith → microservices transition is straightforward:
 
 ```
-Monolith (hozir)              Microservices (kerak bo'lganda)
+Monolith (now)               Microservices (when needed)
 ├─ auth/       ──────────►    Auth Service
 ├─ user/       ──────────►    User Service
 ├─ chat/       ──────────►    Chat Service
@@ -79,5 +79,8 @@ Monolith (hozir)              Microservices (kerak bo'lganda)
 
 - [DB Schema Design](db-schema-design.md)
 - [System Design Spec](docs/system-design-spec.md)
-- [Architecture Plan (o'quv hujjati)](docs/architecture-plan.md)
+- [Architecture Plan (learning doc)](docs/architecture-plan.md)
 - [Technical Task (feature specification)](docs/technical-task.md)
+- [Codebase Review (Backend-Claude)](docs/codebase-review.md)
+- [Subscription & Billing Design](docs/subscription-billing-design.md)
+- [Kubernetes Deployment](docs/kubernetes-deployment.md)

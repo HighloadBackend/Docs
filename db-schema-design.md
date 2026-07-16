@@ -2,18 +2,18 @@
 
 ## Context
 
-Highload messenger loyihasi uchun DB architectura. Private chat, group, supergroup, channel qo'llab-quvvatlanadi. Faqat SQL schema — application code yo'q.
+Database architecture for the Highload Messenger project. It supports private chats, groups, supergroups, and channels. This document covers the SQL schema only — no application code.
 
-## Talablar
+## Requirements
 
-- **Chat turlari:** Private, Group, Supergroup, Channel
-- **Feature'lar:** Messages, reply, forward, media attachments, read status, pinned messages, threads, message editing/deletion
-- **Invite tizimi:** Invite link + direct add, join requests
+- **Chat types:** Private, Group, Supergroup, Channel
+- **Features:** Messages, reply, forward, media attachments, read status, pinned messages, threads, message editing/deletion
+- **Invite system:** Invite link + direct add, join requests
 - **Push notifications:** FCM/APNs, per-chat notification preferences
 - **Auth:** User sessions, device management
 - **Search:** Full-text search on messages
 - **ID format:** UUID
-- **JSONB ishlatilmaydi** — barcha ma'lumotlar alohida column/table'da
+- **No JSONB** — all data lives in dedicated columns/tables
 
 ## Database: PostgreSQL
 
@@ -88,6 +88,8 @@ CREATE TABLE user_contacts (
     PRIMARY KEY (owner_id, contact_id)
 );
 ```
+
+Note: `users.is_premium` is the flag driven by the [Subscription & Billing](docs/subscription-billing-design.md) context.
 
 ---
 
@@ -220,7 +222,7 @@ CREATE TABLE pinned_messages (
 
 ## 7. Messages (Hash Partitioned)
 
-Messages — eng katta table. `chat_id` bo'yicha HASH partition qilinadi. Bitta chat'ning barcha xabarlari bitta partition'da bo'ladi.
+Messages is the largest table. It is HASH-partitioned by `chat_id`, so all messages of one chat live in a single partition.
 
 ```sql
 CREATE TABLE messages (
@@ -252,7 +254,7 @@ CREATE TABLE messages (
     PRIMARY KEY (chat_id, id)
 ) PARTITION BY HASH (chat_id);
 
--- 64 hash partition yaratish
+-- Create 64 hash partitions
 DO $$
 BEGIN
     FOR i IN 0..63 LOOP
@@ -265,12 +267,12 @@ BEGIN
 END $$;
 ```
 
-**Nima uchun HASH partitioning?**
-- Eng ko'p ishlatiladigan query: "chat X dagi oxirgi N ta xabar" — faqat 1 partition scan qiladi
-- RANGE by time bo'lsa, bitta chat'ning xabarlari ko'p partition'ga tarqaladi
-- 64 partition — yaxshi balans: kichik emas (hot partition), katta emas (planner overhead)
+**Why HASH partitioning?**
+- The most common query — "the last N messages in chat X" — scans only 1 partition.
+- With RANGE by time, one chat's messages would spread across many partitions.
+- 64 partitions is a good balance: not too few (hot partition), not too many (planner overhead).
 
-**FK haqida eslatma:** PostgreSQL partitioned table'ga FK qo'yishni qo'llab-quvvatlamaydi (PG 16 gacha). `chat_id`, `sender_id` FK'lari application darajasida enforce qilinadi.
+**Note on FKs:** PostgreSQL (up to PG 16) does not support FKs referencing a partitioned table. `chat_id` and `sender_id` FKs are enforced at the application layer.
 
 ---
 
@@ -319,7 +321,7 @@ CREATE TABLE read_receipts (
 );
 ```
 
-**Unread count hisoblash:**
+**Computing unread count:**
 ```sql
 SELECT count(*) FROM messages
 WHERE chat_id = $1 AND created_at > (
@@ -461,28 +463,30 @@ message_attachments M──1 media_files
 
 ## 13. Table Summary
 
-| # | Table | Vazifasi |
+| # | Table | Purpose |
 |---|-------|---------|
-| 1 | `users` | Foydalanuvchilar |
+| 1 | `users` | Users |
 | 2 | `sessions` | Device sessions |
-| 3 | `user_contacts` | Kontaktlar / bloklash |
-| 4 | `chats` | Barcha chat turlari (private, group, supergroup, channel) |
-| 5 | `chat_default_permissions` | Chat uchun default ruxsatlar |
-| 6 | `chat_members` | Chat a'zolari |
-| 7 | `chat_member_permissions` | A'zo-specific ruxsat override'lari |
-| 8 | `chat_invites` | Invite linklar |
-| 9 | `chat_join_requests` | Kirish so'rovlari |
-| 10 | `chat_member_actions` | Kim kimni qo'shdi/chiqardi log |
-| 11 | `pinned_messages` | Pin qilingan xabarlar |
-| 12 | `messages` | Xabarlar (64 hash partition) |
-| 13 | `media_files` | Fayllar registri (S3/MinIO) |
-| 14 | `message_attachments` | Xabarga biriktirilgan fayllar |
-| 15 | `read_receipts` | O'qilganlik kursori |
-| 16 | `chat_notification_settings` | Per-chat notification sozlamalari |
+| 3 | `user_contacts` | Contacts / blocking |
+| 4 | `chats` | All chat types (private, group, supergroup, channel) |
+| 5 | `chat_default_permissions` | Default permissions per chat |
+| 6 | `chat_members` | Chat members |
+| 7 | `chat_member_permissions` | Per-member permission overrides |
+| 8 | `chat_invites` | Invite links |
+| 9 | `chat_join_requests` | Join requests |
+| 10 | `chat_member_actions` | Who added/removed whom (log) |
+| 11 | `pinned_messages` | Pinned messages |
+| 12 | `messages` | Messages (64 hash partitions) |
+| 13 | `media_files` | File registry (S3/MinIO) |
+| 14 | `message_attachments` | Files attached to messages |
+| 15 | `read_receipts` | Read cursor |
+| 16 | `chat_notification_settings` | Per-chat notification settings |
 | 17 | `push_notifications` | Push notification queue |
-| 18 | `push_tokens` | Device push tokenlari |
+| 18 | `push_tokens` | Device push tokens |
 
-**Jami: 18 ta table, 11 ta ENUM, 64 ta message partition**
+**Total: 18 tables, 11 ENUMs, 64 message partitions** (core schema).
+
+Billing/subscription tables are defined separately in [Subscription & Billing Design](docs/subscription-billing-design.md).
 
 ---
 
@@ -501,4 +505,6 @@ migrations/
   009_create_read_receipts.sql
   010_create_notifications_push.sql
   011_create_indexes.sql
+  ...
+  035_create_billing.sql   -- subscription & billing (see design doc)
 ```
